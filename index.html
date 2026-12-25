@@ -1,0 +1,548 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: 0BSD -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Contrast Compass · Offline color workbench</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172f2d;--green:#09564a;--muted:#516561;--line:#d9e0db;--edge:#798d88;--red:#9c302b}
+body{margin:0;background:#f4f6f2;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main,header{width:min(1120px,94%);margin:auto}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:26px 0}
+h1,h2,p{margin:0}
+h1,h2,button,.inline,.swatch{display:flex;align-items:center;gap:8px}
+h1{font-size:clamp(20px,3vw,26px);letter-spacing:-1.1px}
+h2{font-size:20px;letter-spacing:-.6px}
+small,.note,footer{font-size:14px;color:var(--muted)}
+button,input,textarea,select{color:inherit;font:inherit}
+button,select{cursor:pointer;min-height:42px;padding:8px 14px;border:1px solid var(--edge);border-radius:10px;background:white;font-size:14px;font-weight:650;justify-content:center}
+button:hover,select:hover,summary:hover{background:#edf4ef}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.primary{background:var(--green);border-color:transparent;color:white}
+.primary:hover{background:#073e36}
+.link{color:var(--green);background:none;border-color:transparent;padding:5px;min-height:36px}
+:focus-visible{outline:3px solid #155bd6;outline-offset:3px;box-shadow:0 0 0 3px white}
+.icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.work{display:grid;grid-template-columns:5fr 6fr;gap:22px}
+.panel,dialog{min-width:0;border-radius:20px;padding:24px;background:white;border:1px solid var(--line);box-shadow:0 3px 9px #122b2306;color:inherit}
+.panel{display:flex;flex-direction:column;gap:18px}
+.colors{display:grid;align-items:start;grid-template-columns:1fr 42px 1fr;gap:12px}
+.colors>div,.pair>*{min-width:0}
+label,.caption{font-size:14px;font-weight:650}
+.swatch,input:not([type=color]),textarea{border:1px solid var(--edge);border-radius:11px;background:white;min-width:0;width:100%;padding:10px}
+.swatch{margin:6px 0;padding:7px}
+.swatch input[type=text]{border:0;padding:4px 0;font:bold 17px ui-monospace,monospace;text-transform:uppercase}
+input[type=color]{width:40px;height:40px;flex:none;cursor:pointer;border:1px solid var(--edge);border-radius:7px;background:none;padding:0;overflow:hidden}
+input::-webkit-color-swatch-wrapper{padding:0}
+input::-webkit-color-swatch{border:0}
+input::-moz-color-swatch{border:0}
+.swatch:focus-within{border-color:#155bd6}
+.swatch:has([aria-invalid=true]){border:2px solid var(--red)}
+.error{color:var(--red);font-size:14px}
+#swap{margin-top:37px;border-radius:50%;padding:0}
+.readout{border-top:1px solid var(--line);padding-top:18px;flex-wrap:nowrap}
+#score{font-size:clamp(44px,5vw,62px);letter-spacing:-3px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+#score span{font-size:.55em;letter-spacing:-1px;color:var(--muted)}
+#meter{width:37%;max-width:150px}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{text-align:center;padding:12px 0;border-bottom:1px solid var(--line)}
+th{text-align:left;font-weight:600}
+thead th{padding:6px 0 10px;color:var(--muted);font-size:13px}
+thead th+th{text-align:center}
+tr:last-child td,tbody tr:last-child th{border:0}
+.tag{display:inline-block;font-size:13px;font-weight:650;color:#135b42;background:#def4e8;padding:4px 9px;border-radius:7px}
+.fail{color:var(--red);background:#fce9e6}
+.actions,.mock{display:flex;gap:12px}
+.actions{margin-top:auto}
+#compareTitle,#fg{scroll-margin:90px}
+.actions button{flex:1;min-height:46px}
+#preview{--fg:#143e38;--bg:#ffe6a6;flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;color:var(--fg);background:var(--bg);border-radius:14px;overflow:hidden;border:1px solid #0002}
+#art{width:100%;height:auto;display:block}
+.copy{padding:24px 7% 30px;overflow-wrap:anywhere}
+#headline{font: bold 40px/1.08 Georgia,serif;letter-spacing:-1.5px}
+#bodyText{margin:12px 0 22px;max-width:41ch;white-space:pre-wrap}
+.mock span{display:inline-flex;align-items:center;gap:18px;padding:10px 18px;border-radius:9px;background:var(--fg);color:var(--bg);font-size:14px;font-weight:650}
+.mock span+span{border:2px solid currentColor;padding:10px;color:inherit;background:none}
+#paused{flex:1;background:#f5f7f5;padding:30px;border-radius:14px}
+#compare{margin-top:22px;gap:12px}
+#count{font-size:14px;border-radius:20px;background:#edf2ef;padding:3px 10px}
+.pair{display:grid;grid-template-columns:2fr 1fr repeat(3,1fr) 118px;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.pair:last-child{padding-bottom:0}
+.pair small{display:block;margin-bottom:2px;font-size:13px}
+code{font:14px/1.5 ui-monospace,monospace}
+.aa{display:grid;place-items:center;width:54px;height:50px;border:1px solid #0002;border-radius:10px;font:bold 24px Georgia,serif}
+.remove{padding:6px;min-width:36px;font-size:21px;line-height:1}
+footer{padding:20px 4px 40px}
+summary{cursor:pointer;padding:10px 0;font-weight:650;color:var(--green)}
+dialog{width:min(470px,94%);max-height:90vh;overflow:auto}
+dialog::backdrop{background:#0b242574}
+dialog p,dialog label,dialog textarea,dialog select{display:block;margin:14px 0}
+dialog .actions{margin-top:20px}
+dialog select{width:100%}
+#cases{padding-left:22px;font-size:14px}
+#cases li{padding:5px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;border-radius:10px;background:var(--ink);color:white;pointer-events:none}
+#toast:not(:empty){padding:12px 18px}
+[hidden]{display:none!important}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+@media(max-width:1050px){
+ .work{grid-template-columns:1fr 1fr;gap:14px}
+ .panel{padding:18px}
+ .colors{gap:6px}
+ .swatch input[type=text]{font-size:16px}
+ input[type=color]{width:32px}
+ .tag{padding:4px 6px}
+}
+@media(max-width:880px){
+ main,header{max-width:620px}
+ .work{grid-template-columns:minmax(0,1fr)}
+ #compare{margin-top:14px}
+ .pair{grid-template-columns:repeat(3,1fr);gap:10px}
+ .pair>div:first-child{grid-column:span 2}
+ .pair>div:last-child{grid-area:1/3;justify-content:end}
+ .pair>div:nth-child(2){grid-column:span 3}
+ .pair>div:nth-child(2) small{display:inline;margin-right:8px}
+ header small.inline{display:none}
+}
+@media(max-width:500px){
+ .panel,dialog{padding:14px;gap:14px;border-radius:15px}
+ header{padding:16px 0;gap:6px}
+ h1 svg{width:30px}
+ h2{font-size:18px}
+ button{padding:7px 9px;font-size:13px}
+ .actions{gap:7px;flex-wrap:wrap}
+ .actions button{flex-basis:115px}
+ .colors{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr)}
+ .swatch{flex-direction:column;gap:2px;padding:5px}
+ .swatch input[type=text]{text-align:center}
+ input[type=color]{width:100%;height:34px}
+ #swap{margin-top:53px}
+ small,.note,th,td,.tag{font-size:12px}
+ td .tag{padding:4px}
+ .copy{padding:20px}
+ #headline{font-size:32px}
+ .aa{width:44px;height:44px}
+ .pair small{font-size:12px}
+}
+@media(max-width:390px){
+ #run svg,.actions .icon{display:none}
+ .pair{gap:5px}
+ .pair .inline{gap:4px}
+ .pair button{padding:6px}
+ .swatch+small{display:block}
+ h1{font-size:18px}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+ <h1><svg width="42" height="42" viewBox="0 0 40 40" aria-hidden="true">
+  <circle cx="20" cy="20" r="17" fill="#123e38"/>
+  <path d="M20 0v6M20 34v6M0 20h6M34 20h6" stroke="#123e38" stroke-width="2"/>
+  <path fill="#ff9256" d="M29 7L25 23 15 17Z"/><path fill="#fff8dd" d="M11 33L25 23 15 17Z"/>
+  <circle cx="20" cy="20" r="2.5" fill="#123e38"/>
+ </svg>Contrast Compass</h1>
+ <div class="bar">
+  <small class="inline"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Works offline</small>
+  <button id="run"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M10 3v7l-6 9q-1 2 1 2h14q2 0 1-2l-6-9V3M8 14h8"/></svg>Run self-tests</button>
+ </div>
+</header>
+<main>
+<noscript>Enable JavaScript for calculations. Everything runs locally.</noscript>
+<div class="work">
+ <section class="panel" aria-labelledby="colorsTitle">
+  <div class="bar"><h2 id="colorsTitle">Color pair</h2><button id="reset" class="link">↺ Reset colors</button></div>
+  <span id="hint" class="sr">Use three or six hex digits, with or without #.</span>
+  <div class="colors">
+   <div>
+    <label for="fg">Foreground</label>
+    <div class="swatch"><input id="fgPick" type="color" aria-label="Pick foreground color"><input id="fg" type="text" value="#143E38" autocomplete="off" spellcheck="false" aria-describedby="hint fgError"></div>
+    <small id="fgLum"></small><div id="fgError" class="error" role="status"></div>
+   </div>
+   <button id="swap" aria-label="Swap foreground and background" title="Swap colors">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>
+   </button>
+   <div>
+    <label for="bg">Background</label>
+    <div class="swatch"><input id="bgPick" type="color" aria-label="Pick background color"><input id="bg" type="text" value="#FFE6A6" autocomplete="off" spellcheck="false" aria-describedby="hint bgError"></div>
+    <small id="bgLum"></small><div id="bgError" class="error" role="status"></div>
+   </div>
+  </div>
+  <div class="bar readout">
+   <div><div class="caption">Contrast ratio</div><div id="score"></div></div>
+   <svg id="meter" viewBox="0 0 180 109" aria-hidden="true">
+    <g fill="none" stroke-width="13">
+     <path stroke="#da7357" d="M12 90A78 78 0 0 1 56 20"/>
+     <path stroke="#efb948" d="M59 18A78 78 0 0 1 87 12"/>
+     <path stroke="#6fb493" d="M90 12A78 78 0 0 1 121 18"/>
+     <path stroke="#11705c" d="M124 20A78 78 0 0 1 168 90"/>
+     <path stroke="#69847c" stroke-width="6" stroke-dasharray="1 6.33" d="M27 90A63 63 0 0 1 153 90"/>
+    </g>
+    <path id="needle" d="M85 90L90 24 95 90Z" fill="currentColor"/>
+    <circle cx="90" cy="90" r="9" fill="currentColor"/><circle cx="90" cy="90" r="3" fill="white"/>
+    <g font-size="13" fill="currentColor"><text x="9" y="106">1</text><text x="158" y="106">21</text></g>
+   </svg>
+  </div>
+  <div class="sr" id="live" role="status"></div>
+  <table aria-label="WCAG 2.2 contrast thresholds and results">
+   <thead><tr><th scope="col">WCAG 2.2</th><th scope="col">AA</th><th scope="col">AAA</th></tr></thead>
+   <tbody id="checks"></tbody>
+  </table>
+  <div class="actions">
+   <button id="adjust"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>Adjust color</button>
+   <button id="add" class="primary">＋ Add pair</button>
+  </div>
+ </section>
+ <section class="panel" aria-labelledby="previewTitle">
+  <div class="bar"><h2 id="previewTitle">Live preview</h2><button id="edit" class="link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>Edit text</button></div>
+  <div id="paused">Enter two valid colors to see the preview.</div>
+  <div id="preview" hidden>
+   <svg viewBox="0 0 540 145" id="art" fill="currentColor" aria-hidden="true">
+    <defs>
+     <path id="fir" d="M0 0l-7 17 4-1-9 16 6-2-10 17 13-3v9h6v-9l13 3L6 30l6 2-9-16 4 1Z"/>
+     <pattern id="lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M1 0v5" stroke="currentColor" stroke-width="2"/></pattern>
+    </defs>
+    <circle cx="371" cy="69" r="38"/>
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+     <path d="M0 100L69 63l39 18 40-22 80 50 89-47 37 22 59-29 72 49 55-20M63 38q9 0 14 6 5-6 14-6M100 26q6 0 10 4 4-4 10-4"/>
+    </g>
+    <path d="M0 130L127 89l28 5 79-73 33 31 13-3 68 56 31-8 51-30 110 56v22H0Z" fill="var(--bg)" stroke="currentColor" stroke-width="2"/>
+    <path d="M152 99l82-78-16 35 8-2-34 42 12-25zM234 21l33 31 13-3 68 56-53-28 13 24-52-42 5 16zM379 97l51-30-21 26 46 11-6 17z" fill="url(#lines)"/>
+    <path d="M0 92Q63 81 147 113T340 130L390 111Q458 85 540 98V145H0Z"/>
+    <g id="trees"></g>
+    <path fill="var(--bg)" d="M215 145q23-9 78-8t-20-9q94 9 33 12l-40 5Z"/>
+   </svg>
+   <div class="copy">
+    <div id="headline" dir="auto">Alpine passage</div>
+    <p id="bodyText" dir="auto">Follow the ridge through a forest of silver firs to a quiet lake above the valley.</p>
+    <div class="mock" aria-hidden="true">
+     <span>View trail ↗</span>
+     <span><svg class="icon" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4Z"/></svg></span>
+    </div>
+   </div>
+  </div>
+  <small>Large heading · 16px body · Static button and icon samples</small>
+  <div class="actions">
+   <button id="copy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h12v12H9zM15 6V3H3v12h3"/></svg>Copy results</button>
+   <button id="css"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-5 6 5 6m10-12 5 6-5 6M14 4l-4 16"/></svg>Copy CSS</button>
+  </div>
+ </section>
+</div>
+<section id="compare" class="panel" aria-labelledby="compareTitle">
+ <div class="bar"><h2 id="compareTitle" tabindex="-1">Compare pairs <span id="count"></span></h2><button class="link" id="all">Copy all</button></div>
+ <p class="note">The three starter pairs are examples. Labels show the highest contrast level met. Reloading resets the list.</p>
+ <div id="pairs"></div>
+</section>
+<footer>
+ <p>Contrast checks alone cannot establish WCAG conformance. Results use unrounded ratios.</p>
+ <details><summary>How to read the results</summary>
+ <p>Use opaque sRGB hex colors. The dial uses a logarithmic scale. A &lt; sign flags a value that would round up to a cutoff. Large text starts at 18pt (24 CSS px) or 14pt bold (about 18.67 CSS px). Use the normal text row for smaller button labels. WCAG 2.2 criteria 1.4.3 and 1.4.6 cover text contrast.</p>
+ <p>For 1.4.11, check necessary control features, states and meaningful graphic parts against each adjacent color. There is no separate AAA threshold here. Exceptions include inactive controls and decorative elements. Check actual backgrounds, focus and hover states separately.</p>
+ </details>
+</footer>
+</main>
+<dialog id="editor" aria-labelledby="editTitle">
+ <h2 id="editTitle">Edit preview text</h2>
+ <label for="heading">Large heading</label><input id="heading" spellcheck="false" maxlength="80" autocomplete="off">
+ <label for="bodyInput">Normal text</label><textarea id="bodyInput" spellcheck="false" rows="4" maxlength="600" autocomplete="off"></textarea>
+ <div class="actions"><button class="close">Cancel</button><button class="primary" id="apply">Apply text</button></div>
+</dialog>
+<dialog id="tuner" aria-labelledby="tuneTitle">
+ <h2 id="tuneTitle">Adjust foreground</h2>
+ <label for="target">Minimum ratio</label>
+ <select id="target"><option value="3">3:1 · AA large text or UI</option><option value="4.5" selected>4.5:1 · AA normal or AAA large</option><option value="7">7:1 · AAA normal text</option></select>
+ <p class="note">Try a mix toward black or white while keeping the background fixed.</p>
+ <p id="suggestion" role="status"></p>
+ <div class="actions"><button class="close">Cancel</button><button class="primary" id="use">Apply color</button></div>
+</dialog>
+<dialog id="manual" aria-labelledby="copyTitle">
+ <h2 id="copyTitle">Copy manually</h2>
+ <label for="output">Clipboard unavailable. Copy the selected text with Ctrl+C, ⌘C or your device menu.</label>
+ <textarea readonly id="output" rows="8"></textarea><button class="close">Done</button>
+</dialog>
+<dialog id="tests" aria-labelledby="testTitle">
+ <div class="bar"><h2 id="testTitle">Self-tests</h2><button class="close">Close</button></div>
+ <p id="summary" role="status"></p><ol id="cases"></ol>
+</dialog>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+function el(tag, text = '', cls = '') {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = cls;
+  return node;
+}
+
+function hex(value) {
+  const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim());
+  if (!match) return null;
+  const digits = match[1].toUpperCase();
+  return '#' + (digits.length === 3 ? digits.replace(/./g, '$&$&') : digits);
+}
+const rgb = h => h.slice(1).match(/../g).map(x => parseInt(x, 16));
+function linear(c) {
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+function luminance(h) {
+  const [r,g,b] = rgb(h).map(x => linear(x / 255));
+  return 0.2126*r + 0.7152*g + 0.0722*b;
+}
+function ratio(a,b) {
+  const x = luminance(a), y = luminance(b);
+  return (Math.max(x,y) + 0.05) / (Math.min(x,y) + 0.05);
+}
+const rules = [['Normal text',4.5,7], ['Large text',3,4.5], ['UI & graphics',3,null]];
+const meets = (r,n) => n !== null && r >= n;
+const level = (r,[,aa,aaa]) => meets(r,aaa) ? 'AAA' : meets(r,aa) ? 'AA' : 'Fail';
+function display(r) {
+  const s = r.toFixed(2);
+  return [3,4.5,7,21].some(n => r < n && Number(s) === n) ? '<' + s : s;
+}
+// Walk two straight lines in encoded sRGB. Test actual rounded bytes.
+function suggest(a,b,min) {
+  if (meets(ratio(a,b),min)) return a;
+  const start = rgb(a);
+  for (let i=1; i<=255; i++) {
+    for (const end of [0,255]) {
+      const h = '#' + start.map(c => Math.round(c + (end-c)*i/255)
+        .toString(16).padStart(2,'0')).join('').toUpperCase();
+      if (meets(ratio(h,b),min)) return h;
+    }
+  }
+  return null;
+}
+function report([a,b]) {
+  const r = ratio(a,b);
+  return ['Contrast Compass · WCAG 2.2 contrast only',
+    'Foreground ' + a + ' (L ' + luminance(a).toFixed(6) + ')',
+    'Background ' + b + ' (L ' + luminance(b).toFixed(6) + ')',
+    'Ratio ' + display(r) + ':1 (tested before rounding)',
+    ...rules.map(([label,...limits]) => label + ' — ' + limits.map((n,i) =>
+      (i ? 'AAA ' : 'AA ') + (n === null ? 'n/a' :
+      n + ':1 ' + (meets(r,n) ? 'Pass' : 'Fail'))).join(', '))
+  ].join('\n');
+}
+
+let pair, noticeTimer;
+function notify(text) {
+  $('toast').textContent = text;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => $('toast').textContent = '', 2800);
+}
+function render() {
+  const [a,b] = ['fg','bg'].map(id => {
+    const field = $(id), value = hex(field.value);
+    field.setAttribute('aria-invalid', String(!value));
+    $(id+'Error').textContent = value ? '' : 'Use #ABC or #AABBCC.';
+    $(id+'Lum').textContent = value ? 'Luminance ' + luminance(value).toFixed(4) : '';
+    if (value) $(id+'Pick').value = value;
+    return value;
+  });
+  const valid = !!(a && b), r = valid ? ratio(a,b) : null;
+  pair = valid ? [a,b] : null;
+  for (const id of ['swap','add','copy','css','adjust']) $(id).disabled = !valid;
+  $('preview').hidden = !valid;
+  $('paused').hidden = valid;
+  $('meter').style.visibility = valid ? 'visible' : 'hidden';
+  $('score').textContent = valid ? display(r) : '—';
+  $('checks').replaceChildren();
+  for (const [label,...limits] of rules) {
+    const row = el('tr'), th = el('th',label);
+    th.scope = 'row';
+    row.append(th);
+    for (const n of limits) {
+      const td = el('td');
+      if (n === null) td.textContent = 'N/A';
+      else if (!valid) td.textContent = n + ':1';
+      else {
+        const pass = meets(r,n);
+        td.append(el('span', (pass ? 'Pass ' : 'Fail ') + n + ':1', pass ? 'tag' : 'tag fail'));
+      }
+      row.append(td);
+    }
+    $('checks').append(row);
+  }
+  if (!valid) {
+    $('live').textContent = 'Waiting for two valid colors.';
+    return;
+  }
+  $('score').append(el('span',':1'));
+  $('needle').setAttribute('transform','rotate(' + (180*Math.log(r)/Math.log(21)-90) + ' 90 90)');
+  $('preview').style.setProperty('--fg',a);
+  $('preview').style.setProperty('--bg',b);
+  $('live').textContent = display(r).replace('<','below ') + ' to 1. ' +
+    rules.map(rule => rule[0] + ' ' + level(r,rule)).join('. ');
+}
+function load(a,b) {
+  $('fg').value = a;
+  $('bg').value = b;
+  render();
+}
+for (const id of ['fg','bg']) {
+  $(id).oninput = render;
+  $(id).onblur = () => {
+    const h = hex($(id).value);
+    if (h) $(id).value = h;
+  };
+  $(id+'Pick').oninput = e => {
+    $(id).value = e.target.value.toUpperCase();
+    render();
+  };
+}
+$('reset').onclick = () => load($('fg').defaultValue,$('bg').defaultValue);
+$('swap').onclick = () => load(pair[1],pair[0]);
+document.querySelectorAll('.close').forEach(btn => btn.onclick = () => btn.closest('dialog').close());
+$('edit').onclick = () => {
+  $('heading').value = $('headline').textContent;
+  $('bodyInput').value = $('bodyText').textContent;
+  $('editor').showModal();
+};
+$('apply').onclick = () => {
+  $('headline').textContent = $('heading').value.trim() || 'Large text';
+  $('bodyText').textContent = $('bodyInput').value.trim() || 'Normal text';
+  $('editor').close();
+};
+function tune() {
+  const [a,b] = pair, next = suggest(a,b,Number($('target').value));
+  $('suggestion').textContent = !next ? 'No foreground can reach this target. Change the background.' :
+    a === next ? 'This pair already meets the target.' :
+    a + ' → ' + next + ' at ' + display(ratio(next,b)) + ':1';
+  $('use').disabled = !next || a === next;
+  $('use').onclick = () => {
+    load(next,b);
+    $('tuner').close();
+    notify('Foreground changed to ' + next);
+  };
+}
+$('adjust').onclick = () => { tune(); $('tuner').showModal(); };
+$('target').onchange = tune;
+
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    notify('Copied to clipboard');
+  } catch {
+    $('output').value = text;
+    if (!$('manual').open) $('manual').showModal();
+    $('output').focus();
+    $('output').select();
+  }
+}
+$('copy').onclick = () => copy(report(pair));
+$('css').onclick = () => copy('color: ' + pair[0] + ';\nbackground-color: ' + pair[1] + ';');
+const pairs = [['#3F3484','#E7E4FF'],['#BC5434','#FFE9CD'],['#4DCEB0','#133E39']];
+$('all').onclick = () => copy(pairs.map(report).join('\n\n'));
+$('add').onclick = () => {
+  if (pairs.some(([a,b]) => a === pair[0] && b === pair[1])) return notify('Pair already listed');
+  pairs.unshift(pair);
+  compare();
+  notify('Added to comparison');
+};
+function compare() {
+  $('pairs').textContent = pairs.length ? '' : 'Use Add pair to start comparing.';
+  $('count').textContent = pairs.length;
+  $('all').disabled = !pairs.length;
+  pairs.forEach(([a,b],i) => {
+    const row = el('div','','pair'), r = ratio(a,b);
+    const chip = el('span','Aa','aa'), colors = el('div','','inline');
+    chip.style.color = a;
+    chip.style.backgroundColor = b;
+    chip.setAttribute('aria-hidden','true');
+    const codes = el('code',a);
+    codes.append(el('br'), 'on ' + b);
+    colors.append(chip,codes);
+    const score = el('div');
+    score.append(el('small','Ratio'),el('strong',display(r)+':1'));
+    row.append(colors,score);
+    for (const rule of rules) {
+      const rank = level(r,rule), cell = el('div');
+      cell.append(el('small',rule[0]),el('span',rank,rank === 'Fail' ? 'tag fail' : 'tag'));
+      row.append(cell);
+    }
+    const buttons = el('div','','inline'), open = el('button','Load'), remove = el('button','×','remove');
+    open.setAttribute('aria-label','Load ' + a + ' on ' + b);
+    remove.setAttribute('aria-label','Remove ' + a + ' on ' + b);
+    remove.title = 'Remove pair';
+    open.onclick = () => { load(a,b); $('fg').focus(); notify('Pair loaded'); };
+    remove.onclick = () => {
+      pairs.splice(i,1);
+      compare();
+      const next = document.querySelectorAll('.remove');
+      (next[i] || next[i-1] || $('compareTitle')).focus();
+      notify('Pair removed');
+    };
+    buttons.append(open,remove);
+    row.append(buttons);
+    $('pairs').append(row);
+  });
+}
+
+function runTests() {
+  const results = [];
+  function check(name, get, expected) {
+    let actual;
+    try { actual = get(); } catch (e) { actual = String(e); }
+    const pass = typeof expected === 'number' ?
+      Number.isFinite(actual) && Math.abs(actual-expected) < 1e-10 : actual === expected;
+    results.push({name, pass, expected, actual});
+  }
+  const white = '#FFFFFF', black = '#000000';
+  check('Black on white', () => ratio(black,white), 21);
+  check('Identical colors', () => ratio('#456789','#456789'), 1);
+  check('Red on white', () => ratio('#FF0000',white), 3.998476770754);
+  check('White on blue', () => ratio(white,'#0000FF'), 8.592471358429);
+  check('Green luminance', () => luminance('#00FF00'), 0.7152);
+  check('Linear branch', () => luminance('#0A0A0A'), 0.00303526983549);
+  check('Power branch', () => luminance('#0B0B0B'), 0.0033465357639);
+  check('Transfer cutoff', () => linear(0.04045), 0.04045/12.92);
+  check('Reversing colors', () => ratio(white,'#777777') === ratio('#777777',white), true);
+  check('#777 on white, normal', () => level(ratio('#777777',white),rules[0]), 'Fail');
+  check('#767676 on white, normal', () => level(ratio('#767676',white),rules[0]), 'AA');
+  for (const [n,h] of [[3,'#03A982'],[4.5,'#11838F'],[7,'#1039FB']]) {
+    check('Exactly ' + n + ':1', () => meets(n,n), true);
+    check(h + ' on white, just below ' + n, () => {
+      const r = ratio(h,white);
+      return +r.toFixed(2) === n && !meets(r,n);
+    }, true);
+  }
+  check('All levels at 3', () => rules.map(rule => level(3,rule)).join('/'), 'Fail/AA/AA');
+  check('All levels at 4.5', () => rules.map(rule => level(4.5,rule)).join('/'), 'AA/AAA/AA');
+  check('All levels at 7', () => rules.map(rule => level(7,rule)).join('/'), 'AAA/AAA/AA');
+  check('Normalize shorthand', () => hex(' aBc '), '#AABBCC');
+  check('Reject malformed and alpha', () => ['', '##123','#1234','12345678','00xx00','fff!'].every(s => hex(s) === null), true);
+  check('Adjust toward black', () => suggest('#777777',white,4.5), '#767676');
+  check('Unreachable target', () => suggest(white,'#777777',7), null);
+  return results;
+}
+$('run').onclick = () => {
+  const tests = runTests();
+  $('summary').textContent = tests.filter(t => t.pass).length + ' of ' + tests.length + ' passed';
+  $('cases').replaceChildren();
+  for (const t of tests) {
+    const detail = t.pass ? 'Pass · ' + t.name + ' → ' + t.expected :
+      'Fail · ' + t.name + ' (expected ' + t.expected + ', got ' + t.actual + ')';
+    $('cases').append(el('li',detail,t.pass ? '' : 'fail'));
+  }
+  $('tests').showModal();
+};
+
+for (let i=0; i<38; i++) {
+  const tree = document.createElementNS('http://www.w3.org/2000/svg','use');
+  const d = (i % 19)*10, x = i < 19 ? d : 540-d;
+  const size = (1.45-d/155) * (0.6+0.4*Math.cos(i*4)**2);
+  tree.setAttribute('href','#fir');
+  tree.setAttribute('transform','translate(' + x + ' ' + (105+d*0.19-50*size) + ') scale(' + size + ')');
+  $('trees').append(tree);
+}
+render();
+compare();
+</script>
+</body>
+</html>
